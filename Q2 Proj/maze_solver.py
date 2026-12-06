@@ -190,17 +190,20 @@ def solve_maze(grid):
 
 def maze_to_string(grid, path=None):
     """
-    makes a printable version of the maze. if a path is given, the open
-    spots on the path get marked with '*'.
+    makes a printable version of the maze with spaces between columns so it
+    doesn't look horizontally squished, and renders walls as '■'. if a path
+    is given, the open spots on the path get marked with '*'.
     """
     text = ""
     for r in range(len(grid)):
-        line = ""
+        cells = []
         for c in range(len(grid[r])):
             ch = grid[r][c]
-            if path is not None and (r, c) in path and ch == OPEN:
-                line = line + "*"
+            if ch == WALL:
+                cells.append("■")
+            elif path is not None and (r, c) in path and ch == OPEN:
+                cells.append("*")
             else:
-                line = line + ch
-        text = text + line + "\n"
+                cells.append(ch)
+        text = text + " ".join(cells) + "\n"
     return text
