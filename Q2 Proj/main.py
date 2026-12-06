@@ -282,9 +282,9 @@ class TestMaze(unittest.TestCase):
             os.remove(filename)
 
     def test_maze_to_string_marks_path(self):
-        grid = make_grid(["S.E"])
+        grid = make_grid(["|S.E|"])
         found, path, log = solve_maze(grid)
-        self.assertEqual(maze_to_string(grid, path), "S*E\n")
+        self.assertEqual(maze_to_string(grid, path), "■ S * E ■\n")
 
 
 def run_tests():
@@ -313,8 +313,30 @@ def run_tests():
 # menu stuff
 # ---------------------------------------------------------------
 
+# input line from fmark's Stack Overflow answer, edited by Nico Schlömer
+# https://stackoverflow.com/questions/3041986/ (CC BY-SA 4.0)
+# https://creativecommons.org/licenses/by-sa/4.0/
+# reply checks from the Python tutorial's ask_ok example (0BSD)
+# https://docs.python.org/3/tutorial/controlflow.html#default-argument-values
+def ask_yes_no(question):
+    # enter skips the extra output
+    while True:
+        print(question + " [y/N] ", end="")
+        choice = input().lower()
+        reply = choice.strip()
+        if not reply:
+            return False
+        if reply in {'y', 'ye', 'yes'}:
+            return True
+        if reply in {'n', 'no', 'nop', 'nope'}:
+            return False
+        print("please type yes or no.")
+
+
 def check_parens_menu():
-    expr = input("enter an expression: ")
+    expr = input("expression to check, e.g. (A+B)*C (enter to cancel): ")
+    if not expr.strip():
+        return
     if parChecker(expr):
         print("balanced :)")
     else:
@@ -323,9 +345,11 @@ def check_parens_menu():
 
 def convert_menu():
     expr = input("enter an infix expression (ex: (A + B) * C): ")
-    show = input("show the step by step trace? (y/n): ").strip().lower()
+    if not expr.strip():
+        return
+    show = ask_yes_no("show each conversion step?")
     try:
-        if show == "y":
+        if show:
             print()
             answer = infix_to_prefix(expr, True)
             print()
@@ -338,20 +362,20 @@ def convert_menu():
 
 def run_maze(grid):
     """solves the grid and prints everything out."""
-    print("\nthe maze:")
+    print("\nmaze   S = start   E = exit   | = wall   . = open")
     print(maze_to_string(grid))
 
     found, path, log = solve_maze(grid)
 
-    show = input("show the full traversal log? (y/n): ").strip().lower()
-    if show == "y":
+    show = ask_yes_no("show moves, wall hits and backtracking?")
+    if show:
         print("\n--- traversal log ---")
         for line in log:
             print(line)
         print("---------------------")
 
     if found:
-        print("\nfound a path! (" + str(len(path)) + " steps, '*' is the path)")
+        print("\nfound a path! (" + str(len(path) - 1) + " moves, '*' is the path)")
         print(maze_to_string(grid, path))
         print("path: " + " -> ".join(str(p) for p in path))
     else:
@@ -364,7 +388,9 @@ def sample_maze_menu():
 
 
 def file_maze_menu():
-    filename = input("enter the maze file name: ").strip()
+    filename = input("maze file path (enter to cancel): ").strip().strip('"')
+    if not filename:
+        return
     try:
         grid = load_maze_from_file(filename)
     except FileNotFoundError:
@@ -380,14 +406,20 @@ def file_maze_menu():
 
 
 def typed_maze_menu():
-    print("type the maze one row at a time. use | . S E")
+    print("use equal-length rows with one S (start) and one E (exit).")
+    print("| = wall   . = open   example:")
+    print("S..")
+    print("||.")
+    print("..E")
     print("press enter on an empty line when you're done")
     lines = []
     while True:
-        line = input()
+        line = input("row " + str(len(lines) + 1) + "> ")
         if line.strip() == "":
             break
         lines.append(line)
+    if not lines:
+        return
     try:
         grid = make_grid(lines)
     except ValueError as e:
@@ -397,16 +429,19 @@ def typed_maze_menu():
 
 
 def print_menu():
-    # header
+    # group related operations for easier navigation
     print()
     print("=" * 40)
     print("STACK PROJECT")
     print("=" * 40)
+    print("expressions")
     print("1. check if parentheses are balanced")
     print("2. convert infix to prefix (Polish)")
+    print("\nmazes")
     print("3. solve the sample maze")
     print("4. load a maze from a file")
     print("5. type in a maze")
+    print("\nother")
     print("6. run the test suite")
     print("0. quit")
 
@@ -414,7 +449,7 @@ def print_menu():
 def main():
     while True:
         print_menu()
-        choice = input("pick an option: ").strip()
+        choice = input("choose 0-6: ").strip()
 
         if choice == "1":
             check_parens_menu()
@@ -432,7 +467,7 @@ def main():
             print("bye!")
             break
         else:
-            print("that's not an option, try again")
+            print("enter a number from 0 to 6.")
 
 
 if __name__ == "__main__":
